@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyFlow — Your Study Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --text: #e8eaf0;
+    --muted: #7a80a0;
+    --accent: #7c6ff7;
+    --accent2: #f7916f;
+    --green: #5ecb8a;
+    --red: #f76f6f;
+    --yellow: #f7c56f;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    padding: 0 10px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent2); }
+
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    width: 100%;
+    text-align: left;
+  }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: rgba(124,111,247,0.15); color: var(--accent); }
+  .nav-btn .icon { font-size: 18px; width: 22px; text-align: center; }
+
+  .main { flex: 1; padding: 36px 40px; overflow-y: auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── TYPOGRAPHY ── */
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 30px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--accent); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.purple::before { background: var(--accent); }
+  .stat-card.orange::before { background: var(--accent2); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.red::before { background: var(--red); }
+
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 600; font-family: 'Playfair Display', serif; }
+  .stat-card.purple .stat-value { color: var(--accent); }
+  .stat-card.orange .stat-value { color: var(--accent2); }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.red .stat-value { color: var(--red); }
+
+  /* ── GRID ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+  /* ── FORMS ── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    transition: border-color 0.18s;
+    outline: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #9d95fa; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid transparent; padding: 6px 10px; font-size: 13px; }
+  .btn-danger:hover { background: rgba(247,111,111,0.12); border-color: var(--red); }
+
+  .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+  /* ── TASKS ── */
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.18s;
+  }
+  .task-item:hover { border-color: var(--accent); }
+  .task-item.done { opacity: 0.5; }
+  .task-item.done .task-title { text-decoration: line-through; }
+
+  .task-check {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.18s;
+    font-size: 12px;
+  }
+  .task-check:hover { border-color: var(--accent); }
+  .task-check.checked { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .task-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .task-title { flex: 1; font-weight: 500; font-size: 14px; }
+  .task-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-high { background: rgba(247,111,111,0.15); color: var(--red); }
+  .badge-medium { background: rgba(247,197,111,0.15); color: var(--yellow); }
+  .badge-low { background: rgba(94,203,138,0.15); color: var(--green); }
+
+  .task-due { font-size: 12px; color: var(--muted); }
+  .task-due.overdue { color: var(--red); }
+
+  /* ── SUBJECTS ── */
+  .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .subject-card {
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .subject-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .subject-card.selected { border-color: #fff !important; }
+  .subject-icon { font-size: 28px; margin-bottom: 10px; }
+  .subject-name { font-weight: 600; font-size: 15px; }
+  .subject-delete {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(0,0,0,0.3);
+    border: none;
+    color: #fff;
+    border-radius: 6px;
+    width: 24px; height: 24px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .subject-card:hover .subject-delete { opacity: 1; }
+
+  /* ── SESSIONS ── */
+  .session-list { display: flex; flex-direction: column; gap: 10px; }
+  .session-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .session-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .session-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+  }
+
+  /* ── TIMER ── */
+  .timer-display {
+    font-family: 'Playfair Display', serif;
+    font-size: 72px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -2px;
+    text-align: center;
+    padding: 30px 0;
+    line-height: 1;
+  }
+  .timer-controls { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-item { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .progress-bar {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    width: 480px;
+    max-width: 95vw;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 20px; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+
+  /* ── MISC ── */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .section-title { font-size: 16px; font-weight: 600; }
+  .empty-state { text-align: center; color: var(--muted); padding: 40px; font-size: 14px; }
+  .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .color-swatch.selected { border-color: #fff; transform: scale(1.2); }
+  .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 22px; }
+  .tab {
+    flex: 1; padding: 8px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    font-weight: 500; border-radius: 8px; cursor: pointer;
+    transition: all 0.18s;
+  }
+  .tab.active { background: var(--surface); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">Study<span>Flow</span></div>
+    <button class="nav-btn active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </button>
+    <button class="nav-btn" onclick="showPage('tasks')">
+      <span class="icon">✅</span> Tasks
+    </button>
+    <button class="nav-btn" onclick="showPage('subjects')">
+      <span class="icon">📚</span> Subjects
+    </button>
+    <button class="nav-btn" onclick="showPage('timer')">
+      <span class="icon">⏱️</span> Study Timer
+    </button>
+    <button class="nav-btn" onclick="showPage('sessions')">
+      <span class="icon">📈</span> History
+    </button>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <h1>Good morning 🌅</h1>
+      <p class="subtitle">Here's your study overview</p>
+
+      <div class="stats-grid">
+        <div class="stat-card purple">
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value" id="stat-total">—</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value" id="stat-done">—</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">Study Hours</div>
+          <div class="stat-value" id="stat-hours">—</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Completion %</div>
+          <div class="stat-value" id="stat-rate">—</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="section-header">
+            <span class="section-title">Upcoming Tasks</span>
+            <button class="btn btn-primary btn-sm" onclick="showPage('tasks')">View All</button>
+          </div>
+          <div class="task-list" id="dash-tasks">
+            <div class="empty-state">No tasks yet</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <span class="section-title">Hours by Subject</span>
+          </div>
+          <div id="subject-progress">
+            <div class="empty-state">No study sessions yet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="page" id="page-tasks">
+      <div class="section-header">
+        <div>
+          <h1>Tasks</h1>
+          <p class="subtitle">Manage your study assignments</p>
+        </div>
+        <button class="btn btn-primary" onclick="openTaskModal()">+ Add Task</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="filterTasks('all', this)">All</button>
+        <button class="tab" onclick="filterTasks('pending', this)">Pending</button>
+        <button class="tab" onclick="filterTasks('done', this)">Completed</button>
+        <button class="tab" onclick="filterTasks('high', this)">High Priority</button>
+      </div>
+
+      <div class="task-list" id="task-list">
+        <div class="empty-state">No tasks yet. Add your first task!</div>
+      </div>
+    </div>
+
+    <!-- SUBJECTS -->
+    <div class="page" id="page-subjects">
+      <div class="section-header">
+        <div>
+          <h1>Subjects</h1>
+          <p class="subtitle">Organize by course or topic</p>
+        </div>
+        <button class="btn btn-primary" onclick="openSubjectModal()">+ Add Subject</button>
+      </div>
+      <div class="subjects-grid" id="subjects-grid">
+        <div class="empty-state" style="grid-column:1/-1">No subjects yet</div>
+      </div>
+    </div>
+
+    <!-- TIMER -->
+    <div class="page" id="page-timer">
+      <h1>Study Timer</h1>
+      <p class="subtitle">Track your focused study sessions</p>
+
+      <div class="card" style="max-width:500px; margin: 0 auto; text-align:center;">
+        <div class="form-group" style="text-align:left">
+          <label>Subject</label>
+          <select id="timer-subject">
+            <option value="">— Select subject —</option>
+          </select>
+        </div>
+        <div class="timer-display" id="timer-display">00:00:00</div>
+        <div class="timer-controls">
+          <button class="btn btn-primary" id="timer-btn" onclick="toggleTimer()">▶ Start</button>
+          <button class="btn btn-secondary" onclick="resetTimer()">↺ Reset</button>
+        </div>
+        <div class="form-group" style="text-align:left">
+          <label>Session Notes</label>
+          <textarea id="timer-notes" placeholder="What did you study?"></textarea>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="saveSession()">💾 Save Session</button>
+      </div>
+    </div>
+
+    <!-- SESSIONS -->
+    <div class="page" id="page-sessions">
+      <h1>Study History</h1>
+      <p class="subtitle">Your logged study sessions</p>
+      <div class="session-list" id="session-list">
+        <div class="empty-state">No sessions logged yet</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add Task</span>
+      <button class="modal-close" onclick="closeModal('task-modal')">×</button>
+    </div>
+    <div class="form-group">
+      <label>Task Title *</label>
+      <input type="text" id="task-title" placeholder="e.g. Read Chapter 5">
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <select id="task-subject"></select>
+    </div>
+    <div class="two-col">
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="task-due">
+      </div>
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="task-priority">
+          <option value="low">🟢 Low</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="high">🔴 High</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Estimated Hours</label>
+      <input type="number" id="task-hours" value="1" min="0.5" step="0.5">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="task-notes" placeholder="Any additional notes..."></textarea>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end">
+      <button class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBJECT MODAL -->
+<div class="modal-overlay" id="subject-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add Subject</span>
+      <button class="modal-close" onclick="closeModal('subject-modal')">×</button>
+    </div>
+    <div class="form-group">
+      <label>Subject Name *</label>
+      <input type="text" id="sub-name" placeholder="e.g. Mathematics">
+    </div>
+    <div class="form-group">
+      <label>Icon (emoji)</label>
+      <input type="text" id="sub-icon" value="📚" maxlength="2" style="font-size:20px; width:60px; text-align:center">
+    </div>
+    <div class="form-group">
+      <label>Color</label>
+      <div class="color-row" id="color-picker">
+      </div>
+      <input type="hidden" id="sub-color" value="#7c6ff7">
+    </div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px">
+      <button class="btn btn-secondary" onclick="closeModal('subject-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = ''; // same origin
+const COLORS = ['#7c6ff7','#f7916f','#5ecb8a','#f7c56f','#6fb8f7','#f76fba','#6ff7e8','#f76f6f','#a0f76f','#f7a06f'];
+
+let subjects = [], tasks = [], sessions = [], stats = {};
+let timerInterval = null, timerSeconds = 0, timerRunning = false;
+let currentFilter = 'all';
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+async function init() {
+  buildColorPicker();
+  await Promise.all([loadSubjects(), loadTasks(), loadSessions(), loadStats()]);
+  renderDashboard();
+  renderTasks();
+  renderSubjects();
+  renderSessions();
+}
+
+// ── API HELPERS ───────────────────────────────────────────────────────────
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  return r.json();
+}
+
+async function loadSubjects() { subjects = await api('/api/subjects'); }
+async function loadTasks()    { tasks    = await api('/api/tasks'); }
+async function loadSessions() { sessions = await api('/api/sessions'); }
+async function loadStats()    { stats    = await api('/api/stats'); }
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (page === 'timer') populateTimerSubjects();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────
+function renderDashboard() {
+  document.getElementById('stat-total').textContent = stats.total_tasks ?? 0;
+  document.getElementById('stat-done').textContent  = stats.completed_tasks ?? 0;
+  document.getElementById('stat-hours').textContent = stats.total_study_hours ?? 0;
+  document.getElementById('stat-rate').textContent  = (stats.completion_rate ?? 0) + '%';
+
+  // Upcoming tasks (first 5 pending)
+  const upcoming = tasks.filter(t => !t.completed).slice(0, 5);
+  const dashEl = document.getElementById('dash-tasks');
+  if (!upcoming.length) { dashEl.innerHTML = '<div class="empty-state">No pending tasks 🎉</div>'; return; }
+  dashEl.innerHTML = upcoming.map(t => taskHTML(t, true)).join('');
+
+  // Subject progress
+  const shEl = document.getElementById('subject-progress');
+  const sh = stats.subject_hours || {};
+  const keys = Object.keys(sh);
+  if (!keys.length) { shEl.innerHTML = '<div class="empty-state">No sessions logged yet</div>'; return; }
+  const maxMin = Math.max(...keys.map(k => sh[k].minutes));
+  shEl.innerHTML = keys.map(k => `
+    <div class="progress-item">
+      <div class="progress-label">
+        <span>${k}</span>
+        <span style="color:var(--muted)">${(sh[k].minutes/60).toFixed(1)}h</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${(sh[k].minutes/maxMin*100).toFixed(1)}%; background:${sh[k].color}"></div>
+      </div>
+    </div>`).join('');
+}
+
+// ── TASKS ─────────────────────────────────────────────────────────────────
+function taskHTML(t, mini = false) {
+  const isOverdue = t.due_date && !t.completed && new Date(t.due_date) < new Date();
+  const dueStr = t.due_date ? new Date(t.due_date).toLocaleDateString('en-GB', {day:'numeric',month:'short'}) : '';
+  return `<div class="task-item ${t.completed ? 'done' : ''}" id="task-${t._id}">
+    <div class="task-check ${t.completed ? 'checked' : ''}" onclick="toggleTask('${t._id}', ${t.completed})">
+      ${t.completed ? '✓' : ''}
+    </div>
+    <div class="task-dot" style="background:${t.subject_color || '#6366f1'}"></div>
+    <div class="task-title">${t.title}</div>
+    <div class="task-meta">
+      ${!mini ? `<span class="badge badge-${t.priority}">${t.priority}</span>` : ''}
+      ${dueStr ? `<span class="task-due ${isOverdue ? 'overdue' : ''}">${dueStr}</span>` : ''}
+      ${!mini ? `<button class="btn btn-danger" onclick="deleteTask('${t._id}')">✕</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderTasks() {
+  const el = document.getElementById('task-list');
+  let filtered = [...tasks];
+  if (currentFilter === 'pending') filtered = filtered.filter(t => !t.completed);
+  else if (currentFilter === 'done') filtered = filtered.filter(t => t.completed);
+  else if (currentFilter === 'high') filtered = filtered.filter(t => t.priority === 'high');
+  if (!filtered.length) { el.innerHTML = '<div class="empty-state">No tasks here yet</div>'; return; }
+  el.innerHTML = filtered.map(t => taskHTML(t)).join('');
+}
+
+function filterTasks(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderTasks();
+}
+
+async function toggleTask(id, isDone) {
+  await api(`/api/tasks/${id}`, 'PATCH', { completed: !isDone });
+  await loadTasks(); await loadStats();
+  renderTasks(); renderDashboard();
+}
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await api(`/api/tasks/${id}`, 'DELETE');
+  await loadTasks(); await loadStats();
+  renderTasks(); renderDashboard();
+}
+
+function openTaskModal() {
+  const sel = document.getElementById('task-subject');
+  sel.innerHTML = '<option value="">— No subject —</option>' +
+    subjects.map(s => `<option value="${s._id}" data-color="${s.color}" data-name="${s.name}">${s.icon} ${s.name}</option>`).join('');
+  document.getElementById('task-modal').classList.add('open');
+}
+
+async function createTask() {
+  const title = document.getElementById('task-title').value.trim();
+  if (!title) { alert('Please enter a task title.'); return; }
+  const sel = document.getElementById('task-subject');
+  const opt = sel.options[sel.selectedIndex];
+  const body = {
+    title,
+    subject_id: sel.value || null,
+    subject_name: sel.value ? opt.dataset.name : 'General',
+    subject_color: sel.value ? opt.dataset.color : '#6366f1',
+    due_date: document.getElementById('task-due').value || null,
+    priority: document.getElementById('task-priority').value,
+    estimated_hours: parseFloat(document.getElementById('task-hours').value) || 1,
+    notes: document.getElementById('task-notes').value
+  };
+  await api('/api/tasks', 'POST', body);
+  closeModal('task-modal');
+  document.getElementById('task-title').value = '';
+  document.getElementById('task-notes').value = '';
+  await loadTasks(); await loadStats();
+  renderTasks(); renderDashboard();
+}
+
+// ── SUBJECTS ──────────────────────────────────────────────────────────────
+function buildColorPicker() {
+  const el = document.getElementById('color-picker');
+  el.innerHTML = COLORS.map((c, i) => `
+    <div class="color-swatch ${i === 0 ? 'selected' : ''}" style="background:${c}"
+         onclick="selectColor('${c}', this)"></div>`).join('');
+}
+
+function selectColor(color, el) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('sub-color').value = color;
+}
+
+function renderSubjects() {
+  const el = document.getElementById('subjects-grid');
+  if (!subjects.length) { el.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No subjects yet</div>'; return; }
+  el.innerHTML = subjects.map(s => `
+    <div class="subject-card" style="background:${s.color}22; border-color:${s.color}44">
+      <button class="subject-delete" onclick="deleteSubject('${s._id}', event)">✕</button>
+      <div class="subject-icon">${s.icon}</div>
+      <div class="subject-name">${s.name}</div>
+    </div>`).join('');
+}
+
+function openSubjectModal() {
+  document.getElementById('subject-modal').classList.add('open');
+}
+
+async function createSubject() {
+  const name = document.getElementById('sub-name').value.trim();
+  if (!name) { alert('Enter a subject name.'); return; }
+  await api('/api/subjects', 'POST', {
+    name,
+    icon: document.getElementById('sub-icon').value || '📚',
+    color: document.getElementById('sub-color').value
+  });
+  closeModal('subject-modal');
+  document.getElementById('sub-name').value = '';
+  await loadSubjects();
+  renderSubjects();
+}
+
+async function deleteSubject(id, e) {
+  e.stopPropagation();
+  if (!confirm('Delete this subject?')) return;
+  await api(`/api/subjects/${id}`, 'DELETE');
+  await loadSubjects();
+  renderSubjects();
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────
+function populateTimerSubjects() {
+  const sel = document.getElementById('timer-subject');
+  sel.innerHTML = '<option value="">— Select subject —</option>' +
+    subjects.map(s => `<option value="${s._id}" data-name="${s.name}" data-color="${s.color}">${s.icon} ${s.name}</option>`).join('');
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timer-btn').textContent = '▶ Resume';
+  } else {
+    timerInterval = setInterval(() => {
+      timerSeconds++;
+      updateTimerDisplay();
+    }, 1000);
+    timerRunning = true;
+    document.getElementById('timer-btn').textContent = '⏸ Pause';
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSeconds = 0;
+  updateTimerDisplay();
+  document.getElementById('timer-btn').textContent = '▶ Start';
+}
+
+function updateTimerDisplay() {
+  const h = Math.floor(timerSeconds / 3600).toString().padStart(2, '0');
+  const m = Math.floor((timerSeconds % 3600) / 60).toString().padStart(2, '0');
+  const s = (timerSeconds % 60).toString().padStart(2, '0');
+  document.getElementById('timer-display').textContent = `${h}:${m}:${s}`;
+}
+
+async function saveSession() {
+  if (timerSeconds < 60) { alert('Session must be at least 1 minute.'); return; }
+  const sel = document.getElementById('timer-subject');
+  const opt = sel.options[sel.selectedIndex];
+  await api('/api/sessions', 'POST', {
+    subject_id: sel.value || null,
+    subject_name: sel.value ? opt.dataset.name : 'General',
+    subject_color: sel.value ? opt.dataset.color : '#6366f1',
+    duration_minutes: Math.round(timerSeconds / 60),
+    notes: document.getElementById('timer-notes').value,
+    date: new Date().toISOString()
+  });
+  resetTimer();
+  document.getElementById('timer-notes').value = '';
+  await loadSessions(); await loadStats();
+  renderSessions(); renderDashboard();
+  alert('Session saved! 🎉');
+}
+
+// ── SESSIONS ──────────────────────────────────────────────────────────────
+function renderSessions() {
+  const el = document.getElementById('session-list');
+  if (!sessions.length) { el.innerHTML = '<div class="empty-state">No sessions logged yet</div>'; return; }
+  const maxMin = Math.max(...sessions.map(s => s.duration_minutes || 0));
+  el.innerHTML = sessions.map(s => {
+    const date = new Date(s.date).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short'});
+    const mins = s.duration_minutes || 0;
+    return `<div class="session-item">
+      <div style="width:36px; height:36px; border-radius:8px; background:${s.subject_color}22; display:flex; align-items:center; justify-content:center; font-size:18px;">📖</div>
+      <div style="flex:1; min-width:0">
+        <div style="font-weight:600; font-size:14px; margin-bottom:4px">${s.subject_name}</div>
+        <div class="session-bar">
+          <div class="session-bar-fill" style="width:${maxMin ? (mins/maxMin*100).toFixed(1) : 0}%; background:${s.subject_color}"></div>
+        </div>
+      </div>
+      <div style="text-align:right; flex-shrink:0; margin-left:14px">
+        <div style="font-weight:600; color:${s.subject_color}">${mins >= 60 ? (mins/60).toFixed(1)+'h' : mins+'m'}</div>
+        <div style="font-size:12px; color:var(--muted)">${date}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── START ─────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
